@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Show every Claude Code session logged by the session-dashboard Stop hook,
+# most-recently-active first. Each block shows where a session started (topic),
+# where it ended up (last prompt), its git state, and how to resume it.
+set -euo pipefail
+
+DASHBOARD="${CLAUDE_SESSION_DASHBOARD:-$HOME/.claude/session-dashboard.tsv}"
+
+if [ ! -s "$DASHBOARD" ]; then
+  echo "No sessions recorded yet ($DASHBOARD is empty)."
+  exit 0
+fi
+
+# Color only when writing to a terminal and NO_COLOR isn't set; otherwise emit
+# plain text so pipes/redirects stay clean.
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+  C_PROJ=$'\033[1;36m'; C_BRANCH=$'\033[35m'; C_CLEAN=$'\033[32m'
+  C_DIRTY=$'\033[33m'; C_TIME=$'\033[2m'; C_LABEL=$'\033[1;34m'
+  C_LAST=$'\033[37m'; C_RESUME=$'\033[2;32m'; C_SEP=$'\033[2m'; C_RESET=$'\033[0m'
+else
+  C_PROJ=; C_BRANCH=; C_CLEAN=; C_DIRTY=; C_TIME=; C_LABEL=; C_LAST=; C_RESUME=; C_SEP=; C_RESET=
+fi
+
+# TSV columns: ts  cwd  branch  dirty  sid  topic  last
+sort -r -t$'\t' -k1,2 "$DASHBOARD" | awk -F'\t' \
+  -v cP="$C_PROJ" -v cB="$C_BRANCH" -v cC="$C_CLEAN" -v cD="$C_DIRTY" \
+  -v cT="$C_TIME" -v cL="$C_LABEL" -v cLast="$C_LAST" -v cR="$C_RESUME" \
+  -v cS="$C_SEP" -v cX="$C_RESET" '
+{
+  ts=$1; cwd=$2; branch=$3; dirty=$4; sid=$5; topic=$6; last=$7
+  proj=cwd; sub(/.*\//, "", proj)
+  sep = cS "  ·  " cX
+
+  # Header: project · git state · time
+  line = cP proj cX
+  if (branch=="-")
+    line = line sep cS "not a git repo" cX
+  else if (dirty+0==0)
+    line = line sep cB branch cX sep cC "✓ clean" cX
+  else
+    line = line sep cB branch cX sep cD "✎ " dirty " uncommitted" cX
+  line = line sep cT ts cX
+  print line
+
+  if (topic!="") printf "   %stopic %s  %s\n", cL, cX, topic
+  if (last!="")  printf "   %slast  %s  %s%s%s\n", cL, cX, cLast, last, cX
+  printf "   %sresume%s %scd %s && claude --resume %s%s\n\n", cL, cX, cR, cwd, sid, cX
+}'

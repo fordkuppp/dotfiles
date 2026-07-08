@@ -1,0 +1,5 @@
+# Compiled Go binary (built into ~/.local/bin, not tracked here)
+/cmd/claude-resume/claude-resume
+
+# Local dashboard data
+*.tsv
