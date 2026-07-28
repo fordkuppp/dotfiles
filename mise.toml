@@ -1,3 +1,11 @@
-[tasks.switch]
-description = "Apply home-manager configuration"
-run = "home-manager switch --flake ~/Coding/dotfiles"
+[tasks.apply]
+description = "Re-apply dotfiles (restow common + this host's package)"
+run = """
+cd ~/Coding/dotfiles
+stow -R -t ~ common
+[ -d "$(hostname)" ] && stow -R -t ~ "$(hostname)" || true
+"""
+
+[tasks.plugins]
+description = "Sync fish plugins from fish_plugins"
+run = "fish -c 'fisher update'"
