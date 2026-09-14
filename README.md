@@ -1,27 +1,57 @@
 # dotfiles
 
-**Disclaimer:** Configs itself is (mostly) editted by human, the rest AI. Also, some config copied from [end4's dots](https://github.com/end-4/dots-hyprland)
+Cross-platform dotfiles (Arch Linux + macOS), managed with [GNU Stow](https://www.gnu.org/software/stow/).
 
-## What's managed by Nix
+Each top-level directory is a **Stow package** mirroring the layout under `$HOME`.
+`stow <package>` symlinks its contents into your home directory.
 
-| Module       | What it does                          |
-|--------------|---------------------------------------|
-| `fish.nix`   | Fish shell, plugins, aliases, PATH    |
-| `kitty.nix`  | Kitty terminal (nixGL wrapped)        |
-| `neovim.nix` | Neovim + kickstart config             |
-| `zellij.nix` | Zellij multiplexer + layouts          |
-| `niri.nix`   | Niri compositor + config              |
+## Layout
 
-## What's managed by AUR
+| Package    | Symlinks to                     | Notes                          |
+|------------|---------------------------------|--------------------------------|
+| `fish`     | `~/.config/fish/`               | plugins via Fisher             |
+| `kitty`    | `~/.config/kitty/`              | terminal + Catppuccin theme    |
+| `nvim`     | `~/.config/nvim/`               |                                |
+| `starship` | `~/.config/starship.toml`       | prompt                         |
+| `zellij`   | `~/.config/zellij/`             |                                |
+| `niri`     | `~/.config/niri/config.kdl`     | **Linux only**                 |
 
-| Package              | Why not Nix                          |
-|----------------------|--------------------------------------|
-| dank-material-shell  | Needs system PAM + GPU drivers       |
+## Install
 
-## Usage
+Stow only symlinks config — install the tools first.
 
-After editing any config:
-
-```bash
-mise run switch
+**macOS:**
+```sh
+brew bundle --file=./Brewfile
 ```
+
+**Arch:**
+```sh
+sudo pacman -S --needed - < packages.arch.txt   # AUR packages: see comments in the file
+```
+
+Then symlink the packages (run from this directory):
+```sh
+# both platforms
+stow fish kitty nvim starship zellij
+
+# Linux only
+stow niri
+```
+
+Finally, install fish plugins:
+```sh
+fisher update   # reads fish/.config/fish/fish_plugins
+```
+
+## macOS notes
+
+- **Window manager:** [AeroSpace](https://github.com/nikitabobko/AeroSpace) replaces niri. Config lives at `~/.aerospace.toml` (translated from the niri binds).
+- **Key remapping:** Karabiner-Elements for Caps→Hyper/Ctrl; Thai input via System Settings → Input Sources.
+- **Middle-click autoscroll:** "Drag to Scroll" (Mac App Store — not in Brewfile).
+
+## History
+
+Previously a Nix home-manager flake; migrated to Stow. The Nix config is
+recoverable from git history (commit `Snapshot Nix home-manager config before
+Stow migration`).
