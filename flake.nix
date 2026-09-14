@@ -11,10 +11,6 @@
       url = "github:nix-community/nixGL";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    niri = {
-      url = "github:sodiboo/niri-flake";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
   outputs = inputs@{ nixpkgs, home-manager, nixgl, ... }: let
@@ -25,7 +21,6 @@
       inherit pkgs;
       modules = [
         ./home.nix
-        inputs.niri.homeModules.niri
         {
           targets.genericLinux.nixGL.packages = nixgl.packages;
         }

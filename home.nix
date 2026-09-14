@@ -13,6 +13,10 @@
     # dunst
   ];
 
+  home.sessionVariables = {
+    AWS_VAULT_BACKEND = "secret-service";
+  };
+
   # Import modular configs
   imports = [
     ./modules/kitty.nix

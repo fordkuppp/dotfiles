@@ -15,12 +15,20 @@
           set -gx EDITOR nvim
       end
 
+      # Starship first — if a later tool init hangs (e.g. pyenv on a stale
+      # shim lock) the prompt has already rendered.
+      if test "$TERM" != dumb
+          starship init fish | source
+          enable_transience
+      end
+
       # Tool integrations
       mise activate fish | source
       atuin init fish --disable-up-arrow | source
       zoxide init --cmd cd fish | source
+      usage g completion --usage-cmd 'mise usage' fish mise | source
 
-      # pyenv
+      # pyenv (kept last; can block on a stale ~/.pyenv/shims/.pyenv-shim)
       set -gx PYENV_ROOT "$HOME/.pyenv"
       if test -d "$PYENV_ROOT/bin"
           fish_add_path $PYENV_ROOT/bin
@@ -45,8 +53,14 @@
       # Source nix daemon environment
       bass source /etc/profile.d/nix-daemon.sh
 
-      # nvm-fish integration
-      load_nvm > /dev/stderr
+      # nvm: bash function, can't be sourced directly into fish.
+      # Wrap it so each `nvm` call runs through bass and PATH/env changes
+      # propagate back to the fish session.
+      if test -f /usr/share/nvm/init-nvm.sh
+          function nvm
+              bass source /usr/share/nvm/init-nvm.sh ';' nvm $argv
+          end
+      end
     '';
 
     shellAliases = {
@@ -58,6 +72,8 @@
       claer = "printf '\\033[2J\\033[3J\\033[1;1H'";
       pamcan = "pacman";
       q = "qs -c ii";
+      av = "aws-vault";
+      lg = "lazygit";
     };
 
     plugins = [
@@ -92,6 +108,7 @@
   home.sessionPath = [
     "$HOME/.local/bin"
     "$HOME/.dotnet/tools"
+    "$HOME/go/bin"
   ];
 
   # eza alias needs conditional logic, handled in interactiveShellInit

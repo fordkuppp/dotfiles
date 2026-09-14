@@ -20,16 +20,13 @@
       cursor_trail = 0;
       window_margin_width = "21.75";
       confirm_os_window_close = 0;
-      shell = "fish";
+      shell = "${pkgs.fish}/bin/fish";
     };
 
     extraConfig = ''
       # DankMaterialShell Theme
       include dank-tabs.conf
       include dank-theme.conf
-
-      # Copy
-      map ctrl+c    copy_or_interrupt
 
       # Search
       map ctrl+f   launch --location=hsplit --allow-remote-control kitty +kitten search.py @active-kitty-window-id

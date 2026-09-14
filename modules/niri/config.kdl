@@ -15,8 +15,18 @@ input {
         numlock
     }
 
-    mouse {
+    touchpad {
+        tap
+        dwt
+        natural-scroll
         accel-speed 0.2
+        accel-profile "adaptive"
+        scroll-method "two-finger"
+        click-method "clickfinger"
+    }
+
+    mouse {
+        accel-speed 0.15
         accel-profile "flat"
     }
 
@@ -27,34 +37,6 @@ clipboard {
     disable-primary
 }
 
-// You can configure outputs by their name, which you can find
-// by running `niri msg outputs` while inside a niri instance.
-// The built-in laptop monitor is usually called "eDP-1".
-// Find more information on the wiki:
-// https://yalter.github.io/niri/Configuration:-Outputs
-// Remember to uncomment the node by removing "/-"!
-
-output "LG Electronics LG ULTRAGEAR 306INLV41016" {
-    mode "2560x1440@164.96"
-    variable-refresh-rate
-    focus-at-startup
-    scale 1.25
-    transform "normal"
-    position x=0 y=0
-}
-
-output "Acer Technologies KG251Q T8ZST0038532" {
-    mode "1920x1080@143.98"
-    scale 1
-    transform "normal"
-    position x=2048 y=144
-}
-
-output "LG Electronics LG TV SSCR2 0x01010101" {
-    mode "3840x2160@60.000"
-    scale 1
-    position x=3968 y=0
-}
 
 // Settings that influence how windows are positioned and sized.
 // Find more information on the wiki:
@@ -95,9 +77,23 @@ layout {
     }
 }
 
+// Assert niri's desktop identity so the xdg-desktop-portal picks
+// niri-portals.conf (ScreenCast -> xdg-desktop-portal-gnome). Overrides a stale
+// XDG_CURRENT_DESKTOP=sway that leaks in when niri is started manually instead
+// of via niri-session (e.g. an old swayfx set-environment left in systemd --user).
+environment {
+    XDG_CURRENT_DESKTOP "niri"
+    XDG_SESSION_DESKTOP "niri"
+}
+
+// Propagate the graphical session env into the systemd/D-Bus activation
+// environment so D-Bus-activated GUI services (kwalletd6, xdg portals) get a
+// display instead of crashing with "could not connect to display".
+spawn-at-startup "dbus-update-activation-environment" "--systemd" "WAYLAND_DISPLAY" "XDG_CURRENT_DESKTOP" "DISPLAY" "XDG_SESSION_TYPE"
 spawn-at-startup "gsettings" "set" "org.gnome.desktop.interface" "gtk-enable-primary-paste" "false"
 spawn-at-startup "bash" "-c" "wl-paste --watch cliphist store &"
 spawn-at-startup "/usr/lib/mate-polkit/polkit-mate-authentication-agent-1"
+spawn-at-startup "gnome-keyring-daemon" "--start" "--components=secrets"
 
 config-notification {
     disable-failed
