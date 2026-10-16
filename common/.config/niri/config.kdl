@@ -210,6 +210,9 @@ binds {
     // Suggested binds for running programs: terminal, app launcher, screen locker.
     Mod+Return hotkey-overlay-title="Open a Terminal: kitty" { spawn "kitty"; }
     Mod+Shift+D hotkey-overlay-title="Run an Application: rofi" { spawn-sh "rofi -show run"; }
+    Mod+G hotkey-overlay-title="Game Mode: TV + Big Picture" {
+        spawn "sh" "-c" "TV=\"LG Electronics LG TV SSCR2 0x01010101\"; ACER=\"Acer Technologies KG251Q T8ZST0038532\"; LG=\"LG Electronics LG ULTRAGEAR 306INLV41016\"; if [ \"$(niri msg --json outputs | jq '[.[]|select(.logical!=null)]|length')\" = 1 ]; then niri msg output \"$ACER\" on; niri msg output \"$LG\" on; else niri msg output \"$TV\" on; niri msg output \"$ACER\" off; niri msg output \"$LG\" off; steam steam://open/bigpicture; fi"
+    }
     //Mod+Alt+L hotkey-overlay-title="Lock the Screen: swaylock" { spawn "swaylock"; }
 
     XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1+ -l 1.0"; }
@@ -430,6 +433,12 @@ binds {
     // Powers off the monitors. To turn them back on, do any input like
     // moving the mouse or pressing any other key.
     Mod+Shift+P { power-off-monitors; }
+
+    // Toggle main monitor and secondary on/off (TV stays on).
+    // When turning off, move all workspaces from DP-1/DP-2 to the TV first.
+    Mod+Shift+T hotkey-overlay-title="Toggle Main Monitors" {
+        spawn "sh" "-c" "if [ \"$(niri msg --json outputs | jq -r '.\"DP-1\".logical')\" = null ]; then niri msg output 'LG Electronics LG ULTRAGEAR 306INLV41016' on; niri msg output 'Acer Technologies KG251Q T8ZST0038532' on; else for id in $(niri msg --json workspaces | jq -r '.[] | select(.output==\"DP-1\" or .output==\"DP-2\") | .id'); do niri msg action move-workspace-to-monitor --reference $id HDMI-A-1; done; niri msg output 'LG Electronics LG ULTRAGEAR 306INLV41016' off; niri msg output 'Acer Technologies KG251Q T8ZST0038532' off; fi";
+    }
 
     // DankMaterialShell keybinds
     Mod+D hotkey-overlay-title="Application Launcher" {
