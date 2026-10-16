@@ -1,0 +1,4 @@
+// fa-arch (work laptop) — no machine-specific niri config yet.
+// The file exists because common/.config/niri/config.kdl includes it
+// unconditionally and niri treats a missing include as a fatal error.
+// An empty include is valid; DMS ships zero-byte dms/binds.kdl the same way.

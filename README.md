@@ -61,10 +61,17 @@ single-file configs that differ must live wholesale in the host package.
 Note that host packages can only *add* files, never override a path `common/` already
 provides — stow treats that as a conflict, not precedence.
 
+niri uses exactly this split. The shared `config.kdl` ends with `include "host.kdl"`,
+and every host package ships a `.config/niri/host.kdl` — arch-pc's holds the binds that
+name its outputs by EDID string, fa-arch's is comments only. The file must exist on
+every host: niri treats a missing include as a fatal error, though an empty one is fine
+(DMS ships a zero-byte `dms/binds.kdl`).
+
 Known hosts:
 
-- `arch-pc` — desktop, 3 monitors, has `game-mode`.
-- `fa-arch` — work laptop. No host package yet; nothing machine-specific so far.
+- `arch-pc` — desktop, 3 monitors, has `game-mode` plus `Mod+G` / `Mod+Shift+T`
+  output-switching binds in its `host.kdl`.
+- `fa-arch` — work laptop. Host package holds only the placeholder `host.kdl`.
   The shared `niri/config.kdl` carries both a `touchpad` and a `mouse` block, so it
   serves laptop and desktop alike.
 
