@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# game-mode: switch niri to TV-only + Steam Big Picture, and back.
+# Usage: game-mode [toggle|on|off]   (default: toggle)
+#
+# Packaged via modules/game-mode.nix (writeShellScriptBin). Runtime tools
+# (niri, steam, python3, notify-send) resolve from the ambient session PATH
+# i.e. the pacman-installed versions, not Nix.
+set -euo pipefail
+
+TV="HDMI-A-2"   # LG TV on the NVIDIA card
+
+# Snapshot current outputs: "name<TAB>on(1/0)"
+mapfile -t OUTPUTS < <(niri msg --json outputs | python3 -c '
+import sys, json
+for name, v in json.load(sys.stdin).items():
+    print(f"{name}\t{1 if v.get(\"logical\") is not None else 0}")
+')
+
+tv_on=0; others_on=0
+for line in "${OUTPUTS[@]}"; do
+    name="${line%%$'\t'*}"; on="${line##*$'\t'}"
+    if [[ "$name" == "$TV" ]]; then tv_on="$on"
+    elif [[ "$on" == 1 ]]; then others_on=1; fi
+done
+
+# Active = TV on and everything else off.
+if [[ "$tv_on" == 1 && "$others_on" == 0 ]]; then mode="off"; else mode="on"; fi
+case "${1:-toggle}" in on) mode="on";; off) mode="off";; toggle) ;; esac
+
+if [[ "$mode" == "on" ]]; then
+    niri msg output "$TV" on
+    # --- TV power-on hook (signal-wake test lives here) -------------------
+    # If your LG doesn't auto-wake on signal, add its network wake here later:
+    #   wakeonlan <TV-MAC>            # reserved at 192.168.1.60
+    # ---------------------------------------------------------------------
+    for line in "${OUTPUTS[@]}"; do
+        name="${line%%$'\t'*}"
+        [[ "$name" != "$TV" ]] && niri msg output "$name" off || true
+    done
+    steam steam://open/bigpicture >/dev/null 2>&1 &
+    notify-send "Game mode" "TV only + Big Picture" 2>/dev/null || true
+else
+    for line in "${OUTPUTS[@]}"; do
+        niri msg output "${line%%$'\t'*}" on
+    done
+    # Note: no reliable URL exits Big Picture; exit it from the controller.
+    notify-send "Game mode off" "Monitors restored" 2>/dev/null || true
+fi

@@ -1,0 +1,13 @@
+[tasks.apply]
+description = "Re-apply dotfiles (restow common + this host's package)"
+dir = "{{config_root}}"
+run = '''
+stow -R -t "$HOME" common
+if [ -d "$(hostname)" ]; then
+  stow -R -t "$HOME" "$(hostname)"
+fi
+'''
+
+[tasks.plugins]
+description = "Sync fish plugins from fish_plugins"
+run = "fish -c 'fisher update'"

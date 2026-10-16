@@ -1,57 +1,105 @@
 # dotfiles
 
-Cross-platform dotfiles (Arch Linux + macOS), managed with [GNU Stow](https://www.gnu.org/software/stow/).
+**Disclaimer:** Configs itself is (mostly) editted by human, the rest AI. Also, some config copied from [end4's dots](https://github.com/end-4/dots-hyprland)
 
-Each top-level directory is a **Stow package** mirroring the layout under `$HOME`.
-`stow <package>` symlinks its contents into your home directory.
+Plain config files managed with [GNU Stow](https://www.gnu.org/software/stow/) and pacman.
+Migrated off Nix / home-manager.
 
 ## Layout
 
-| Package    | Symlinks to                     | Notes                          |
-|------------|---------------------------------|--------------------------------|
-| `fish`     | `~/.config/fish/`               | plugins via Fisher             |
-| `kitty`    | `~/.config/kitty/`              | terminal + Catppuccin theme    |
-| `nvim`     | `~/.config/nvim/`               |                                |
-| `starship` | `~/.config/starship.toml`       | prompt                         |
-| `zellij`   | `~/.config/zellij/`             |                                |
-| `niri`     | `~/.config/niri/config.kdl`     | **Linux only**                 |
-
-## Install
-
-Stow only symlinks config — install the tools first.
-
-**macOS:**
-```sh
-brew bundle --file=./Brewfile
+```
+common/      # stowed on every machine
+arch-pc/     # per-host package — only the matching machine's own dir is stowed
+packages/    # pacman package lists
+Brewfile     # macOS equivalents
+install.sh   # bootstrap: pacman + stow + fisher
 ```
 
-**Arch:**
+Each package directory mirrors `$HOME`, so `common/.config/fish/config.fish` links to
+`~/.config/fish/config.fish`.
+
+## What's managed
+
+| Config   | Notes                                                           |
+|----------|-----------------------------------------------------------------|
+| fish     | `config.fish` + fisher plugins (`fish_plugins`), aliases, PATH   |
+| kitty    | `kitty.conf` + vendored `theme.conf` + search kittens            |
+| neovim   | full kickstart config **including `lazy-lock.json`** (pinned)    |
+| zellij   | `config.kdl` + `layouts/dev.kdl`                                 |
+| niri     | `config.kdl`                                                     |
+| starship | `starship.toml`                                                  |
+| yazi     | `y` cd-on-exit wrapper (no config file)                          |
+| game-mode| `~/.local/bin/game-mode` — TV output + Steam Big Picture toggle   |
+
+## Install on a new machine
+
 ```sh
-sudo pacman -S --needed - < packages.arch.txt   # AUR packages: see comments in the file
+git clone <repo> ~/Coding/dotfiles && cd ~/Coding/dotfiles
+./install.sh              # uses $(hostname) as the host package
+# or: ./install.sh arch-pc
 ```
 
-Then symlink the packages (run from this directory):
-```sh
-# both platforms
-stow fish kitty nvim starship zellij
+On macOS: `brew bundle --file=./Brewfile`, then `stow -t ~ common` (skip niri —
+AeroSpace replaces it; see notes below).
 
-# Linux only
-stow niri
+## Day-to-day
+
+- Edit files under `common/` (or a host dir) — they're symlinked, so changes are live.
+- Re-link after adding new files: `mise run apply` (restows `common` + `$(hostname)`).
+- Sync fish plugins after editing `fish_plugins`: `mise run plugins`.
+- Add a package manually: `stow -t ~ <name>`. Remove: `stow -D -t ~ <name>`.
+
+## Multi-machine drift (common + host)
+
+`common/` holds everything shared. When a config differs between machines, move the
+divergent file out of `common/` into the per-host package (`arch-pc/`, `laptop/`, …).
+Only that host's package is stowed, so each machine gets shared files + its own overrides.
+For configs that support includes (fish `conf.d/`, niri/kitty `include`), keep the shared
+part in `common/` and put only the host-specific snippet in the host package. Monolithic
+single-file configs that differ must live wholesale in the host package.
+
+Note that host packages can only *add* files, never override a path `common/` already
+provides — stow treats that as a conflict, not precedence.
+
+Known hosts:
+
+- `arch-pc` — desktop, 3 monitors, has `game-mode`.
+- `fa-arch` — work laptop. No host package yet; nothing machine-specific so far.
+  The shared `niri/config.kdl` carries both a `touchpad` and a `mouse` block, so it
+  serves laptop and desktop alike.
+
+## Theming (Linux)
+
+`kitty.conf` ends with:
+
+```
+include theme.conf          # vendored Catppuccin-Macchiato — works anywhere
+globinclude dank-*.conf     # DankMaterialShell overrides it when present
 ```
 
-Finally, install fish plugins:
-```sh
-fisher update   # reads fish/.config/fish/fish_plugins
-```
+Later includes win in kitty, so DMS drives the live colors on Linux and macOS falls
+back to Catppuccin (`globinclude` matching nothing is silent). The same applies to
+niri: `~/.config/niri/dms/*.kdl` is generated by DMS at runtime and `include`d.
+
+## Not managed here (owned by other tools)
+
+- `~/.config/kitty/dank-*.conf` and `~/.config/niri/dms/*.kdl` — written by
+  DankMaterialShell / quickshell (needs system PAM + GPU drivers, so it stays outside
+  the dotfiles).
+- `~/.config/fish/functions/` and `completions/` — fisher-generated, plus `fish_variables`.
+  Only `functions/y.fish` is ours. (`bass` *is* a fisher plugin here; `config.fish` wraps
+  nvm through it rather than relying on an unmanaged `load_nvm`.)
+- Terminal colors: `~/.local/state/quickshell/.../sequences.txt` — sourced by `config.fish`.
 
 ## macOS notes
 
-- **Window manager:** [AeroSpace](https://github.com/nikitabobko/AeroSpace) replaces niri. Config lives at `~/.aerospace.toml` (translated from the niri binds).
-- **Key remapping:** Karabiner-Elements for Caps→Hyper/Ctrl; Thai input via System Settings → Input Sources.
+- **Window manager:** [AeroSpace](https://github.com/nikitabobko/AeroSpace) replaces niri.
+  Config lives at `~/.aerospace.toml` (translated from the niri binds).
+- **Key remapping:** Karabiner-Elements for Caps→Hyper/Ctrl; Thai input via
+  System Settings → Input Sources.
 - **Middle-click autoscroll:** "Drag to Scroll" (Mac App Store — not in Brewfile).
 
 ## History
 
-Previously a Nix home-manager flake; migrated to Stow. The Nix config is
-recoverable from git history (commit `Snapshot Nix home-manager config before
-Stow migration`).
+Previously a Nix home-manager flake; migrated to Stow. The Nix config is recoverable
+from git history (commit `Snapshot Nix home-manager config before Stow migration`).

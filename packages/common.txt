@@ -1,0 +1,47 @@
+# Pacman packages for the dotfiles (official repos only).
+# install.sh strips comments/blank lines and runs: sudo pacman -S --needed <list>
+# fisher (fish plugin manager) is NOT a package — install.sh bootstraps it via curl.
+# macOS equivalents live in ../Brewfile.
+
+# Dotfile management
+stow
+
+# Shell + prompt
+fish
+starship
+atuin
+zoxide
+mise
+usage
+
+# Terminal + multiplexer
+kitty
+zellij
+
+# Editor
+neovim
+
+# File manager + ls
+yazi
+eza
+
+# Window manager
+niri
+
+# Tools referenced by fish init / plugins
+pyenv
+fzf
+pkgfile
+
+# Git + cloud
+lazygit
+kubectl
+
+# Fonts
+ttf-jetbrains-mono-nerd
+
+# AUR-only — install with yay/paru, not pacman:
+#   quickshell          DankMaterialShell runtime
+#   dms-shell           bar/launcher/theme (generates ~/.config/niri/dms/*.kdl)
+#   terragrunt
+#   aws-vault

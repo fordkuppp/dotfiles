@@ -88,6 +88,7 @@ if status is-interactive
     alias q     "qs -c ii"
     alias av    aws-vault
     alias lg    lazygit
+    alias nb    netbird
 
     # eza (was programs.eza, icons = auto)
     if type -q eza
