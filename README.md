@@ -30,6 +30,7 @@ Each package directory mirrors `$HOME`, so `common/.config/fish/config.fish` lin
 | starship | `starship.toml`                                                  |
 | yazi     | `y` cd-on-exit wrapper (no config file)                          |
 | game-mode| `~/.local/bin/game-mode` — TV output + Steam Big Picture toggle   |
+| pipewire | ROC client-mic bridge for Moonlight: receiver on `fa-arch`, sender + `host-mic` toggle on `arch-pc` |
 
 ## Install on a new machine
 

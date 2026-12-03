@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# host-mic: send this machine's default microphone to fa-arch while
+# Moonlight-streaming it, so calls on fa-arch can hear you.
+# Usage: host-mic [toggle|on|off|status]   (default: toggle)
+set -euo pipefail
+
+UNIT="host-mic"
+SINK="roc-to-fa-arch"
+
+is_on() { systemctl --user is-active --quiet "$UNIT"; }
+
+start() {
+    if ! pw-cli ls Node | grep -q "node.name = \"$SINK\""; then
+        echo "host-mic: sink '$SINK' missing — is pipewire-roc installed and PipeWire restarted?" >&2
+        exit 1
+    fi
+    # A transient user unit gives us clean stop/status without PID files.
+    systemd-run --user --quiet --unit="$UNIT" --collect \
+        pw-loopback \
+            --channels=1 --channel-map='[ MONO ]' \
+            --capture-props='node.name=host-mic-capture node.description="host-mic capture"' \
+            --playback-props="node.name=host-mic-playback target.object=$SINK node.dont-reconnect=true"
+    notify-send "host-mic" "Mic → fa-arch ON" 2>/dev/null || true
+}
+
+stop() {
+    systemctl --user stop "$UNIT"
+    notify-send "host-mic" "Mic → fa-arch OFF" 2>/dev/null || true
+}
+
+case "${1:-toggle}" in
+    on)     is_on || start ;;
+    off)    ! is_on || stop ;;
+    toggle) if is_on; then stop; else start; fi ;;
+    status) if is_on; then echo on; else echo off; exit 1; fi ;;
+    *)      echo "usage: host-mic [toggle|on|off|status]" >&2; exit 2 ;;
+esac

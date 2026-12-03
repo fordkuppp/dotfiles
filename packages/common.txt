@@ -25,6 +25,9 @@ neovim
 yazi
 eza
 
+# Audio — ROC transport for the Moonlight client-mic bridge (host-mic)
+pipewire-roc
+
 # Window manager
 niri
 
