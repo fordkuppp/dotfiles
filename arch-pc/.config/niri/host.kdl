@@ -4,7 +4,7 @@
 
 binds {
     Mod+G hotkey-overlay-title="Game Mode: TV + Big Picture" {
-        spawn "sh" "-c" "TV=\"LG Electronics LG TV SSCR2 0x01010101\"; ACER=\"Acer Technologies KG251Q T8ZST0038532\"; LG=\"LG Electronics LG ULTRAGEAR 306INLV41016\"; if [ \"$(niri msg --json outputs | jq '[.[]|select(.logical!=null)]|length')\" = 1 ]; then niri msg output \"$ACER\" on; niri msg output \"$LG\" on; else niri msg output \"$TV\" on; niri msg output \"$ACER\" off; niri msg output \"$LG\" off; steam steam://open/bigpicture; fi"
+        spawn "sh" "-c" "TV=\"LG Electronics LG TV SSCR2 0x01010101\"; ACER=\"Acer Technologies KG251Q T8ZST0038532\"; LG=\"LG Electronics LG ULTRAGEAR 306INLV41016\"; TVSINK=\"alsa_output.pci-0000_01_00.1.hdmi-stereo\"; PCSINK=\"alsa_output.usb-GuangZhou_FiiO_Electronics_Co._Ltd_FiiO_K5_Pro-00.analog-stereo\"; if [ \"$(niri msg --json outputs | jq '[.[]|select(.logical!=null)]|length')\" = 1 ]; then niri msg output \"$ACER\" on; niri msg output \"$LG\" on; pactl set-default-sink \"$PCSINK\"; steam -shutdown; else niri msg output \"$TV\" on; niri msg output \"$ACER\" off; niri msg output \"$LG\" off; pactl set-default-sink \"$TVSINK\"; steam steam://open/bigpicture; fi"
     }
 
     // Toggle main monitor and secondary on/off (TV stays on).
