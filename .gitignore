@@ -1,0 +1,3 @@
+# Fisher writes plugin files here; they are generated, not ours.
+common/.config/fish/conf.d/*
+!common/.config/fish/conf.d/.gitkeep
