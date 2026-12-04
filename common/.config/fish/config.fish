@@ -72,11 +72,6 @@ if status is-interactive
         source /usr/share/doc/pkgfile/command-not-found.fish
     end
 
-    # quickshell terminal colors (Linux/DMS only; loaded last)
-    if test -f ~/.local/state/quickshell/user/generated/terminal/sequences.txt
-        cat ~/.local/state/quickshell/user/generated/terminal/sequences.txt
-    end
-
     # --- Aliases (was shellAliases) ---
     alias tg    terragrunt
     alias k8s   kubectl
