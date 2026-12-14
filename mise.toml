@@ -1,13 +1,42 @@
+[tools]
+go = "1.26"
+
+[tasks.setup]
+description = "Set up this machine: stow configs, fish plugins, tools"
+depends = ["apply", "plugins", "tools"]
+
 [tasks.apply]
-description = "Re-apply dotfiles (restow common + this host's package)"
+description = "Re-apply dotfiles (restow common + this host's package; see .stowrc)"
 dir = "{{config_root}}"
 run = '''
-stow -R -t "$HOME" common
-if [ -d "$(hostname)" ]; then
-  stow -R -t "$HOME" "$(hostname)"
+stow -R common
+if [ -d "home/$(hostname)" ]; then
+  stow -R "$(hostname)"
 fi
 '''
 
 [tasks.plugins]
-description = "Sync fish plugins from fish_plugins"
-run = "fish -c 'fisher update'"
+description = "Install fisher if missing, then sync fish plugins from fish_plugins"
+run = '''
+fish -c 'type -q fisher; or curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source && fisher install jorgebucaran/fisher'
+fish -c 'fisher update'
+'''
+
+[tasks.tools]
+description = "Install claude-resume: link its Stop hook, build the binary"
+dir = "{{config_root}}/tools/claude-resume"
+# mise's go sets GOBIN to its per-version install dir, which a go upgrade discards.
+env = { GOBIN = "{{env.HOME}}/.local/bin" }
+run = '''
+mkdir -p "$HOME/.claude/hooks"
+ln -sfn "$PWD/hooks/session-dashboard.sh" "$HOME/.claude/hooks/session-dashboard.sh"
+go install .
+'''
+
+[tasks.test]
+description = "Run the tools' tests"
+dir = "{{config_root}}/tools/claude-resume"
+run = '''
+go test ./...
+./hooks/session-dashboard.test.sh
+'''

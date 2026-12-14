@@ -1,10 +1,12 @@
 # Pacman packages for the dotfiles (official repos only).
 # install.sh strips comments/blank lines and runs: sudo pacman -S --needed <list>
-# fisher (fish plugin manager) is NOT a package — install.sh bootstraps it via curl.
-# macOS equivalents live in ../Brewfile.
+# fisher (fish plugin manager) is NOT a package — `mise run plugins` bootstraps it via curl.
 
 # Dotfile management
 stow
+
+# claude-resume's Stop hook (tools/claude-resume)
+jq
 
 # Shell + prompt
 fish
