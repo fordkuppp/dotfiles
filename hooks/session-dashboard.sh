@@ -22,7 +22,11 @@ if [ -z "$name" ] && [ -n "$transcript" ] && [ -f "$transcript" ]; then
   fi
 fi
 [ -z "$name" ] && name="$(basename "$cwd")"
-name="${name:0:80}"
+
+# Truncate in jq, which counts code points. Bash's ${s:0:N} counts bytes in a
+# non-UTF-8 locale and would split multibyte (e.g. Thai) characters.
+clip() { jq -rn --arg s "$1" --argjson n "$2" '$s[:$n]'; }
+name="$(clip "$name" 80)"
 
 # aiTitle is frozen at session start; lastPrompt updates every turn, so it
 # tracks where the session actually ended up (topic drift). Capture both.
@@ -30,7 +34,7 @@ last=""
 if [ -n "$transcript" ] && [ -f "$transcript" ]; then
   last="$(jq -rs 'map(.lastPrompt // empty) | map(select(. != "")) | last // empty' "$transcript" 2>/dev/null || true)"
 fi
-last="${last:0:200}"
+last="$(clip "$last" 200)"
 
 branch="-"
 dirty=0
@@ -52,9 +56,14 @@ touch "$DASHBOARD"
 # clobber each other; upsert keyed by session id (column 5).
 exec 9>"$DASHBOARD.lock"
 flock 9
-tmp="$(mktemp)"
+# Temp file in the dashboard's own directory so mv is an atomic rename; across
+# filesystems mv rewrites the destination in place, exposing a truncated file.
+tmp="$(mktemp "$DASHBOARD.XXXXXX")"
+trap 'rm -f "$tmp"' EXIT
 {
-  grep -vF "	$sid	" "$DASHBOARD" 2>/dev/null || true
+  # Byte-wise awk: grep would treat a stray invalid UTF-8 byte as a binary file
+  # and silently stop emitting rows. Any failure aborts before the mv.
+  LC_ALL=C awk -F'\t' -v sid="$sid" '$5 != sid' "$DASHBOARD"
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$ts" "$cwd" "$branch" "$dirty" "$sid" "$name" "$last"
 } >"$tmp"
 mv "$tmp" "$DASHBOARD"

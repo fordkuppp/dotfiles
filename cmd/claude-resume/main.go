@@ -2,12 +2,15 @@
 // session-dashboard Stop hook (~/.claude/session-dashboard.tsv). Type to
 // fuzzy-filter, arrow to navigate, Enter to resume: it chdirs into the
 // session's directory and execs `claude --resume <id>`, handing the terminal
-// to the resumed session.
+// to the resumed session. With --list it prints every session as plain text
+// instead, for piping or grepping.
 package main
 
 import (
 	"bufio"
+	"flag"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -103,6 +106,9 @@ func (m model) View() string { return docStyle.Render(m.list.View()) }
 var docStyle = lipgloss.NewStyle().Margin(1, 2)
 
 func main() {
+	listOnly := flag.Bool("list", false, "print every session as plain text instead of opening the picker")
+	flag.Parse()
+
 	sessions, err := load(dashboardPath())
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "claude-resume:", err)
@@ -113,6 +119,38 @@ func main() {
 		return
 	}
 
+	if *listOnly {
+		writeList(os.Stdout, sessions)
+		return
+	}
+	pick(sessions)
+}
+
+func writeList(w io.Writer, sessions []session) {
+	for _, s := range sessions {
+		header := []string{s.project()}
+		switch {
+		case s.branch == "-":
+			header = append(header, "not a git repo")
+		case s.dirty == "0" || s.dirty == "":
+			header = append(header, s.branch, "✓ clean")
+		default:
+			header = append(header, s.branch, "✎ "+s.dirty+" uncommitted")
+		}
+		header = append(header, s.ts.Format(tsLayout))
+
+		fmt.Fprintln(w, strings.Join(header, "  ·  "))
+		if s.topic != "" {
+			fmt.Fprintf(w, "   topic   %s\n", s.topic)
+		}
+		if s.last != "" {
+			fmt.Fprintf(w, "   last    %s\n", s.last)
+		}
+		fmt.Fprintf(w, "   resume  cd %s && claude --resume %s\n\n", s.cwd, s.sid)
+	}
+}
+
+func pick(sessions []session) {
 	items := make([]list.Item, len(sessions))
 	for i, s := range sessions {
 		items[i] = s
@@ -165,6 +203,9 @@ func dashboardPath() string {
 	return filepath.Join(home, ".claude", "session-dashboard.tsv")
 }
 
+// tsLayout matches the hook's `date '+%Y-%m-%d %H:%M'`.
+const tsLayout = "2006-01-02 15:04"
+
 func load(path string) ([]session, error) {
 	f, err := os.Open(path)
 	if os.IsNotExist(err) {
@@ -187,7 +228,7 @@ func load(path string) ([]session, error) {
 		if len(p) >= 7 {
 			s.last = p[6]
 		}
-		if t, err := time.ParseInLocation("2006-01-02 15:04", p[0], time.Local); err == nil {
+		if t, err := time.ParseInLocation(tsLayout, p[0], time.Local); err == nil {
 			s.ts = t
 		}
 		out = append(out, s)
