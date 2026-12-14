@@ -1,4 +1,4 @@
-module github.com/fordkuppp/session-tools
+module github.com/fordkuppp/dotfiles/tools/claude-resume
 
 go 1.26
 

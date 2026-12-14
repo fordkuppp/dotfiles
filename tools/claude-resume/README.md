@@ -1,11 +1,10 @@
-# session-tools
+# claude-resume
 
-Tools for keeping track of Claude Code sessions across shutdowns.
+Keeps track of Claude Code sessions across shutdowns.
 
 A `Stop` hook logs each session's live state (project, git branch, uncommitted
 file count, topic, and last prompt) to a central dashboard, so in-flight work
-stays recoverable even after an abrupt shutdown. **`claude-resume`** reads that
-dashboard:
+stays recoverable even after an abrupt shutdown. `claude-resume` reads it:
 
 - `claude-resume` — an interactive Bubble Tea picker: fuzzy-filter, select,
   and drop straight back into a session (`cd` + `claude --resume`).
@@ -15,18 +14,24 @@ dashboard:
 
 | Path | What it is |
 |------|------------|
+| `main.go` | Picker + `--list` (Go / Bubble Tea) |
 | `hooks/session-dashboard.sh` | Stop hook that logs sessions to the dashboard TSV |
 | `hooks/session-dashboard.test.sh` | Regression tests for the hook |
-| `cmd/claude-resume/` | Picker + `--list` (Go / Bubble Tea) |
 
 ## Install
 
+From the dotfiles root:
+
 ```sh
-./install.sh    # symlink the Stop hook back to this repo + go install the picker
-               # (needs ~/go/bin, or $(go env GOBIN), on PATH)
+mise run tools    # symlink the Stop hook into ~/.claude/hooks + go install the binary
 ```
 
-Then add the Stop hook to `~/.claude/settings.json` (see the snippet `install.sh` prints).
+Then register the hook in `~/.claude/settings.json`:
+
+```json
+"Stop": [{ "hooks": [{ "type": "command",
+  "command": "bash \"$HOME/.claude/hooks/session-dashboard.sh\"", "timeout": 10 }] }]
+```
 
 ## Dashboard format
 
@@ -40,6 +45,5 @@ last-active   project-dir   branch   dirty-file-count   session-id   topic   las
 ## Tests
 
 ```sh
-go test ./...
-./hooks/session-dashboard.test.sh
+mise run test
 ```
