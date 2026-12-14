@@ -11,7 +11,7 @@ Migrated off Nix / home-manager.
 .stowrc        # --dir=home --target=~  →  `stow <package>` works from the repo root
 install.sh     # bootstrap: pacman packages, then `mise run setup`
 mise.toml      # every other task: apply, plugins, tools, test
-packages/      # pacman package lists
+packages.txt   # pacman packages installed by install.sh
 home/          # stow packages — each mirrors $HOME
   common/      #   stowed on every machine
   fa-arch/     #   per-host packages — only the matching machine's own dir is stowed

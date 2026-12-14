@@ -5,8 +5,8 @@ set -euo pipefail
 
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-echo "==> Installing pacman packages from packages/common.txt"
-mapfile -t PKGS < <(grep -vE '^\s*#|^\s*$' "$DOTFILES/packages/common.txt")
+echo "==> Installing pacman packages from packages.txt"
+mapfile -t PKGS < <(grep -vE '^\s*#|^\s*$' "$DOTFILES/packages.txt")
 sudo pacman -S --needed "${PKGS[@]}"
 
 cd "$DOTFILES"

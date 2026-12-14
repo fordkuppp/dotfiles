@@ -60,13 +60,6 @@ if status is-interactive
     type -q zoxide; and zoxide init --cmd cd fish | source
     type -q usage;  and usage g completion --usage-cmd 'mise usage' fish mise | source
 
-    # pyenv (kept last; can block on a stale shim)
-    set -gx PYENV_ROOT "$HOME/.pyenv"
-    if test -d "$PYENV_ROOT/bin"
-        fish_add_path $PYENV_ROOT/bin
-    end
-    type -q pyenv; and pyenv init - fish | source
-
     # Arch: pkgfile command-not-found handler
     if test -f /usr/share/doc/pkgfile/command-not-found.fish
         source /usr/share/doc/pkgfile/command-not-found.fish

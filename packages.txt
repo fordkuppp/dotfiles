@@ -34,7 +34,6 @@ pipewire-roc
 niri
 
 # Tools referenced by fish init / plugins
-pyenv
 fzf
 pkgfile
 
